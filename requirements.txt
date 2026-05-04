@@ -1,0 +1,14 @@
+fastapi
+uvicorn
+streamlit
+sqlalchemy
+groq
+cohere
+pydantic
+pydantic-settings
+python-dotenv
+httpx
+cryptography
+bcrypt
+python-multipart
+sqlmodel
