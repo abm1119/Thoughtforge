@@ -126,6 +126,10 @@ Launch the ecosystem in two dedicated terminal sessions:
 | **Backend** | `uvicorn backend.main:app --reload` | 8000 | API Orchestration & DB |
 | **Frontend** | `streamlit run frontend/ui.py` | 8501 | User Experience & Visuals |
 
+The Streamlit server sends WebSocket keepalive pings every 15 seconds to reduce
+idle connection resets on Windows and networks with short idle timeouts. Run the
+frontend command from the project root so `.streamlit/config.toml` is loaded.
+
 ---
 
 ## 📓 5. Notion Integration Guide

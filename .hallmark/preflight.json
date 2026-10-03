@@ -1,0 +1,17 @@
+{
+  "date": "2026-10-03",
+  "framework": "Streamlit",
+  "font_stack_before": "Inter + Fraunces in frontend/ui.py",
+  "palette_before": "Quiet light palette in tokens.css",
+  "motion_libraries": [],
+  "spacing_tokens_present": true,
+  "preserved": [
+    "Existing Streamlit routes and workflow",
+    "Existing app token-file ownership"
+  ],
+  "introduced": [
+    "Narrative Workflow stage progression",
+    "Lumen Night Foundry palette and type pairing",
+    "Product-specific dark workbench styling"
+  ]
+}

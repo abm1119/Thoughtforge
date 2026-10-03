@@ -1,12 +1,12 @@
 import os
+
 import httpx
-from typing import Dict, Optional
 
 
 class NotionService:
     MAX_NOTION_TEXT_LENGTH = 2000
 
-    def __init__(self, token: Optional[str] = None, timeout: float = 30.0):
+    def __init__(self, token: str | None = None, timeout: float = 30.0):
         self.token = token or os.getenv("NOTION_TOKEN")
         self.timeout = timeout
         self.headers = {
@@ -66,37 +66,33 @@ class NotionService:
         for paragraph in paragraphs:
             if paragraph == "":
                 # Preserve blank lines as empty paragraphs.
-                children.append(
-                    {
-                        "object": "block",
-                        "type": "paragraph",
-                        "paragraph": {"rich_text": []},
-                    }
-                )
+                children.append({
+                    "object": "block",
+                    "type": "paragraph",
+                    "paragraph": {"rich_text": []},
+                })
                 continue
 
             start = 0
             while start < len(paragraph):
                 chunk = paragraph[start : start + self.MAX_NOTION_TEXT_LENGTH]
-                children.append(
-                    {
-                        "object": "block",
-                        "type": "paragraph",
-                        "paragraph": {
-                            "rich_text": [
-                                {
-                                    "type": "text",
-                                    "text": {"content": chunk},
-                                }
-                            ]
-                        },
-                    }
-                )
+                children.append({
+                    "object": "block",
+                    "type": "paragraph",
+                    "paragraph": {
+                        "rich_text": [
+                            {
+                                "type": "text",
+                                "text": {"content": chunk},
+                            }
+                        ]
+                    },
+                })
                 start += self.MAX_NOTION_TEXT_LENGTH
 
         return children
 
-    def sync_content(self, database_id: str, content: Dict, metadata: Dict):
+    def sync_content(self, database_id: str, content: dict, metadata: dict):
         if not self.token:
             return {
                 "status": "error",
@@ -118,7 +114,7 @@ class NotionService:
         except httpx.HTTPStatusError as e:
             try:
                 details = e.response.json()
-            except Exception:
+            except Exception:  # noqa: BLE001
                 details = e.response.text
             return {
                 "status": "error",
@@ -173,14 +169,14 @@ class NotionService:
         except httpx.HTTPStatusError as e:
             try:
                 details = e.response.json()
-            except Exception:
+            except Exception:  # noqa: BLE001
                 details = e.response.text
             return {
                 "status": "error",
                 "message": "Notion API returned an error",
                 "details": details,
             }
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             return {"status": "error", "message": str(e)}
 
     def create_database(self, page_id: str):
@@ -223,12 +219,12 @@ class NotionService:
         except httpx.HTTPStatusError as e:
             try:
                 details = e.response.json()
-            except Exception:
+            except Exception:  # noqa: BLE001
                 details = e.response.text
             return {
                 "status": "error",
                 "message": "Notion API error during database creation",
                 "details": details,
             }
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             return {"status": "error", "message": str(e)}

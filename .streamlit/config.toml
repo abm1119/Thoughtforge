@@ -1,0 +1,10 @@
+[server]
+websocketPingInterval = 15
+
+[theme]
+base = "dark"
+primaryColor = "#DFAF59"
+backgroundColor = "#19171C"
+secondaryBackgroundColor = "#242128"
+textColor = "#EAE6DF"
+font = "sans serif"

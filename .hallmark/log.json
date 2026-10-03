@@ -1,0 +1,19 @@
+﻿[
+  {
+    "date": "2026-10-03",
+    "macrostructure": "Narrative Workflow",
+    "theme": "Lumen",
+    "drop": "night",
+    "enrichment": "none",
+    "nav": "N3 in-app work rail",
+    "footer": "Ft5 statement",
+    "brief": "Writy dark creator workbench redesign"
+  },
+  {
+    "date": "2026-08-08",
+    "macrostructure": "Workbench",
+    "theme": "Quiet",
+    "enrichment": "none",
+    "brief": "Content forge UI polish"
+  }
+]

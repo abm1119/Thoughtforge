@@ -1,0 +1,83 @@
+/* Hallmark · macrostructure: Narrative Workflow · genre: atmospheric · theme: Lumen Night Foundry · tone: instrument-grade · anchor hue: brass · nav: N3 work rail · footer: Ft5 statement */
+/* Hallmark · pre-emit critique: P5 H5 E4 S5 R4 V5 */
+:root {
+  color-scheme: dark;
+
+  --color-paper: oklch(13% 0.014 265);
+  --color-paper-2: oklch(17% 0.014 265);
+  --color-paper-3: oklch(21% 0.014 265);
+  --color-paper-input: oklch(15% 0.014 265);
+  --color-rule: oklch(29% 0.012 265);
+  --color-rule-strong: oklch(39% 0.012 265);
+  --color-ink: oklch(95% 0.006 262);
+  --color-ink-2: oklch(83% 0.008 262);
+  --color-muted: oklch(72% 0.008 262);
+  --color-dim: oklch(61% 0.008 262);
+  --color-accent: oklch(76% 0.17 50);
+  --color-accent-hover: oklch(82% 0.14 50);
+  --color-accent-soft: oklch(25% 0.045 50);
+  --color-accent-ink: oklch(17% 0.02 50);
+  --color-focus: oklch(78% 0.16 50);
+  --color-success: oklch(76% 0.11 145);
+  --color-success-soft: oklch(24% 0.04 145);
+  --color-error: oklch(72% 0.16 25);
+  --color-error-soft: oklch(25% 0.05 25);
+
+  --color-brand: var(--color-accent);
+  --bg: var(--color-paper);
+  --bg-secondary: var(--color-paper-2);
+  --bg-hover: var(--color-paper-3);
+  --bg-card: var(--color-paper-2);
+  --bg-input: var(--color-paper-input);
+  --bg-sidebar: var(--color-paper);
+  --border: var(--color-rule);
+  --border-hover: var(--color-rule-strong);
+  --border-focus: var(--color-focus);
+  --text: var(--color-ink);
+  --text-secondary: var(--color-ink-2);
+  --text-tertiary: var(--color-muted);
+  --text-muted: var(--color-dim);
+  --accent: var(--color-accent);
+  --accent-hover: var(--color-accent-hover);
+  --accent-bg: var(--color-accent-soft);
+  --green: var(--color-success);
+  --green-bg: var(--color-success-soft);
+  --red: var(--color-error);
+  --red-bg: var(--color-error-soft);
+
+  --font-display: "Instrument Serif", "Iowan Old Style", "Palatino Linotype", serif;
+  --font-body: "Geist", "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", monospace;
+
+  --space-3xs: 0.125rem;
+  --space-2xs: 0.25rem;
+  --space-xs: 0.5rem;
+  --space-sm: 0.75rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2.5rem;
+  --space-2xl: 4rem;
+  --space-3xl: 6rem;
+
+  --text-display: clamp(2.6rem, 4.4vw, 4.75rem);
+  --text-display-s: clamp(2rem, 3vw, 3rem);
+  --text-title: 1.125rem;
+  --text-body: 0.9375rem;
+  --text-small: 0.8125rem;
+  --text-tiny: 0.6875rem;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 120ms;
+  --dur-medium: 200ms;
+  --dur-long: 420ms;
+
+  --radius: 0.5rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.25rem;
+  --radius-pill: 999px;
+  --shadow-sm: 0 1px 2px oklch(0% 0 0 / 0.18);
+  --shadow-md: 0 14px 34px -20px oklch(0% 0 0 / 0.5);
+  --shadow-lg: 0 24px 60px -28px oklch(0% 0 0 / 0.55);
+}

@@ -1,15 +1,16 @@
 import os
-import groq
-import cohere
-from typing import List, Dict, Optional
-from dotenv import load_dotenv
+
+import cohere  # type: ignore[import]
+import groq  # type: ignore[import]
+from dotenv import load_dotenv  # pyright: ignore[reportAttributeAccessIssue]
 
 load_dotenv()
+
 
 class AIService:
     def __init__(
         self,
-        api_key: Optional[str] = None,
+        api_key: str | None = None,
         model: str = "openai/gpt-oss-120b",
         provider: str = "groq",
         timeout: float = 120.0,
@@ -17,7 +18,7 @@ class AIService:
         self.provider = provider.lower()
         self.model = model
         self.timeout = timeout
-        
+
         if self.provider == "groq":
             self.api_key = api_key or os.getenv("GROQ_API_KEY")
             self.client = (
@@ -27,28 +28,25 @@ class AIService:
             )
         elif self.provider == "cohere":
             self.api_key = api_key or os.getenv("COHERE_API_KEY")
-            # Using ClientV2 as per 2026 best practices
             self.client = (
-                cohere.ClientV2(api_key=self.api_key)
-                if self.api_key
-                else None
+                cohere.ClientV2(api_key=self.api_key) if self.api_key else None
             )
         else:
             raise ValueError(f"Unsupported provider: {self.provider}")
-        
+
         self.mock_mode = not self.api_key
 
     def generate_content(
         self,
-        session_data: Dict,
-        voice_profile: Dict,
-        content_types: List[str],
+        session_data: dict,
+        voice_profile: dict,
+        content_types: list[str],
         apply_linkedin_framework: bool = False,
         apply_saved_tone: bool = True,
     ):
         if self.mock_mode:
             return self._mock_generation(session_data, content_types)
-        
+
         results = []
         for ct in content_types:
             system_prompt, user_prompt = self._build_messages(
@@ -64,8 +62,8 @@ class AIService:
 
     def _build_messages(
         self,
-        data: Dict,
-        profile: Dict,
+        data: dict,
+        profile: dict,
         content_type: str,
         apply_linkedin_framework: bool = False,
         apply_saved_tone: bool = True,
@@ -82,7 +80,9 @@ class AIService:
         5. THE CALL TO ACTION (CTA): A conversational question to spark comments.
         """
 
-        tone_text = (profile.get("tone_sample_text") or profile.get("tone_sample") or "").strip()
+        tone_text = (
+            profile.get("tone_sample_text") or profile.get("tone_sample") or ""
+        ).strip()
         tone_guidance = ""
         if apply_saved_tone and tone_text:
             tone_guidance = f"""
@@ -98,11 +98,11 @@ class AIService:
         Task: Transform the provided raw daily notes into a world-class {content_type}.
 
         TARGET VOICE PROFILE:
-        - Style: {profile.get('writing_style')}
-        - Emoji Usage: {profile.get('use_emojis')}
-        - Primary Audience: {profile.get('primary_audience')}
-        - Core Topics: {profile.get('topics')}
-        - Sentence Structure: {profile.get('sentence_structure')}
+        - Style: {profile.get("writing_style")}
+        - Emoji Usage: {profile.get("use_emojis")}
+        - Primary Audience: {profile.get("primary_audience")}
+        - Core Topics: {profile.get("topics")}
+        - Sentence Structure: {profile.get("sentence_structure")}
         
         {tone_guidance}
         
@@ -120,32 +120,41 @@ class AIService:
         - Polish the language to be professional, engaging, and error-free.
         - Output ONLY the final content.
         """
-        
+
         user_prompt = f"""
         USER RAW INPUT (Source of truth):
-        {data.get('universal_capture')}
+        {data.get("universal_capture")}
         """
-        
+
         return system_prompt, user_prompt
 
     def _call_ai(self, system_prompt: str, user_prompt: str) -> str:
         try:
-            messages = [
+            messages: list[dict[str, str]] = [
                 {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt}
+                {"role": "user", "content": user_prompt},
             ]
-            
+
             if self.provider == "groq":
-                completion = self.client.chat.completions.create(
-                    messages=messages,
+                client = self.client
+                if client is None:
+                    raise RuntimeError(
+                        "Groq client is not initialized. Provide a valid GROQ_API_KEY."
+                    )
+                completion = client.chat.completions.create(
+                    messages=messages,  # type: ignore
                     model=self.model,
                     temperature=0.7,
                     max_tokens=2048,
                 )
-                return completion.choices[0].message.content
+                return completion.choices[0].message.content or ""
             elif self.provider == "cohere":
-                # Implementation using ClientV2 and messages API
-                response = self.client.chat(
+                client = self.client
+                if client is None:
+                    raise RuntimeError(
+                        "Cohere client is not initialized. Provide a valid COHERE_API_KEY."
+                    )
+                response = client.chat.create(  # type: ignore
                     model=self.model,
                     messages=messages,
                     temperature=0.7,
@@ -153,19 +162,15 @@ class AIService:
                 return response.message.content[0].text
             else:
                 return f"Error: Unsupported provider {self.provider}"
-        except Exception as e:
-            return f"Error generating content via {self.provider}: {str(e)}"
+        except Exception as exc:
+            return f"Error generating content via {self.provider}: {exc}"
 
-    def _mock_generation(self, data: Dict, types: List[str]):
+    def _mock_generation(self, data: dict, types: list[str]):
         results = []
-        preview = (
-            data.get("universal_capture")
-            or data.get("raw_text")
-            or "nothing"
-        )
+        preview = data.get("universal_capture") or data.get("raw_text") or "nothing"
         for ct in types:
             results.append({
                 "content_type": ct,
-                "content_body": f"[MOCK {self.provider.upper()} {self.model}] This is your {ct} based on: {preview[:60]}..."
+                "content_body": f"[MOCK {self.provider.upper()} {self.model}] This is your {ct} based on: {preview[:60]}...",
             })
         return results

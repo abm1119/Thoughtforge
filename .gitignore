@@ -107,7 +107,11 @@ venv/
 ENV/
 env.bak/
 venv.bak/
+.env.example
 
+
+# Spacy stuff
+spacy/
 # Spyder project settings
 .spyderproject
 .spyproject

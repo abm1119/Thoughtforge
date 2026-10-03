@@ -1,33 +1,41 @@
 import os
-from datetime import date
-from typing import List, Optional, Dict, Union
+from datetime import datetime
+from pathlib import Path
 
-from fastapi import FastAPI, Depends, HTTPException, status
+from dotenv import load_dotenv  # type: ignore[import]
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from sqlmodel import SQLModel, create_engine, Session as SQLSession, select
-from sqlalchemy import inspect, text
 from pydantic import BaseModel
-from dotenv import load_dotenv
+from sqlalchemy import inspect as sqlalchemy_inspect  # type: ignore[import]
+from sqlmodel import Session as SQLSession  # type: ignore[import]
+from sqlmodel import SQLModel, create_engine, select, text  # type: ignore[import]
 
-load_dotenv()
+# Load .env from this file's project root (app/) with error handling
+_env_path = Path(__file__).resolve().parent.parent / ".env"
+if _env_path.exists():
+    load_dotenv(_env_path)
 
 try:
     # Supports running from `app/` with: uvicorn backend.main:app --reload
     from shared.models import (
-        User,
-        VoiceProfile,
-        Session as CaptureSession,
         GeneratedContent,
         NotionConfig,
+        User,
+        VoiceProfile,
+    )
+    from shared.models import (
+        Session as CaptureSession,
     )
 except ImportError:
     # Supports running from repo root with: uvicorn app.backend.main:app --reload
     from app.shared.models import (
-        User,
-        VoiceProfile,
-        Session as CaptureSession,
         GeneratedContent,
         NotionConfig,
+        User,
+        VoiceProfile,
+    )
+    from app.shared.models import (
+        Session as CaptureSession,
     )
 from .services.ai_service import AIService
 from .services.notion_service import NotionService
@@ -46,7 +54,7 @@ def create_db_and_tables():
 
 
 def _add_column_if_missing(table_name: str, column_name: str, ddl_type: str):
-    inspector = inspect(engine)
+    inspector = sqlalchemy_inspect(engine)
     existing = {col["name"] for col in inspector.get_columns(table_name)}
     if column_name in existing:
         return
@@ -69,11 +77,11 @@ def get_session():
         yield session
 
 
-app = FastAPI(title="ThoughtForge Backend")
+app = FastAPI(title="Writy Backend")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["*"],  # type: ignore
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -100,7 +108,7 @@ class UserCreate(BaseModel):
 class NotionConfigCreate(BaseModel):
     user_id: int
     notion_token: str
-    database_id: Optional[str] = None
+    database_id: str | None = None
 
 
 class CreateDatabaseRequest(BaseModel):
@@ -108,16 +116,16 @@ class CreateDatabaseRequest(BaseModel):
 
 
 class GenerateContentRequest(BaseModel):
-    content_types: List[str]
+    content_types: list[str]
     apply_linkedin_framework: bool = False
     apply_saved_tone: bool = True
-    selected_input_tags: Optional[List[str]] = None
+    selected_input_tags: list[str] | None = None
     provider: str = "groq"
     model: str = "openai/gpt-oss-120b"
 
 
 @app.post("/users/", response_model=User)
-def create_user(user: UserCreate, session: SQLSession = Depends(get_session)):
+def create_user(user: UserCreate, session: SQLSession = Depends(get_session)):  # noqa: B008
     db_user = User(email=user.email, hashed_password=user.password)
     session.add(db_user)
     session.commit()
@@ -128,7 +136,8 @@ def create_user(user: UserCreate, session: SQLSession = Depends(get_session)):
 # Voice Profile Management
 @app.post("/voice_profile/", response_model=VoiceProfile)
 def create_voice_profile(
-    profile: VoiceProfile, session: SQLSession = Depends(get_session)
+    profile: VoiceProfile,
+    session: SQLSession = Depends(get_session),  # noqa: B008
 ):
     # Check if exists, update if so
     statement = select(VoiceProfile).where(VoiceProfile.user_id == profile.user_id)
@@ -147,16 +156,16 @@ def create_voice_profile(
     return profile
 
 
-@app.get("/voice_profile/{user_id}", response_model=Optional[VoiceProfile])
-def get_voice_profile(user_id: int, session: SQLSession = Depends(get_session)):
+@app.get("/voice_profile/{user_id}", response_model=VoiceProfile | None)
+def get_voice_profile(user_id: int, session: SQLSession = Depends(get_session)):  # noqa: B008
     statement = select(VoiceProfile).where(VoiceProfile.user_id == user_id)
     return session.exec(statement).first()
 
 
 # Session Management (The Interview Flow)
 @app.post("/sessions/", response_model=CaptureSession)
-def create_or_get_session(user_id: int, session: SQLSession = Depends(get_session)):
-    today = date.today()
+def create_or_get_session(user_id: int, session: SQLSession = Depends(get_session)):  # noqa: B008
+    today = datetime.now().date()  # noqa: DTZ005
     statement = select(CaptureSession).where(
         CaptureSession.user_id == user_id, CaptureSession.date == today
     )
@@ -172,7 +181,9 @@ def create_or_get_session(user_id: int, session: SQLSession = Depends(get_sessio
 
 @app.patch("/sessions/{session_id}")
 def update_session(
-    session_id: int, data: dict, session: SQLSession = Depends(get_session)
+    session_id: int,
+    data: dict,
+    session: SQLSession = Depends(get_session),  # noqa: B008
 ):
     db_session = session.get(CaptureSession, session_id)
     if not db_session:
@@ -192,8 +203,8 @@ def update_session(
 @app.post("/generate/{session_id}")
 def generate_content(
     session_id: int,
-    request: Union[GenerateContentRequest, List[str]],
-    session: SQLSession = Depends(get_session),
+    request: GenerateContentRequest | list[str],
+    session: SQLSession = Depends(get_session),  # noqa: B008
 ):
     db_session = session.get(CaptureSession, session_id)
     if not db_session:
@@ -238,6 +249,15 @@ def generate_content(
         apply_saved_tone=apply_saved_tone,
     )
 
+    # Check for errors from the AI service
+    for g in generated:
+        body = g["content_body"]
+        if body.startswith(f"Error generating content via {provider}"):
+            raise HTTPException(
+                status_code=502,
+                detail=f"{body}. Check API key and model availability.",
+            )
+
     results = []
     for g in generated:
         content = GeneratedContent(
@@ -256,7 +276,7 @@ def generate_content(
 
 # Notion Sync
 @app.post("/sync/{content_id}")
-def sync_to_notion(content_id: int, session: SQLSession = Depends(get_session)):
+def sync_to_notion(content_id: int, session: SQLSession = Depends(get_session)):  # noqa: B008
     content = session.get(GeneratedContent, content_id)
     if not content:
         raise HTTPException(status_code=404, detail="Content not found")
@@ -306,15 +326,16 @@ def sync_to_notion(content_id: int, session: SQLSession = Depends(get_session)):
 # --- Notion configuration endpoints ---
 
 
-@app.get("/notion-config/{user_id}", response_model=Optional[NotionConfig])
-def get_notion_config(user_id: int, session: SQLSession = Depends(get_session)):
+@app.get("/notion-config/{user_id}", response_model=NotionConfig | None)
+def get_notion_config(user_id: int, session: SQLSession = Depends(get_session)):  # noqa: B008
     statement = select(NotionConfig).where(NotionConfig.user_id == user_id)
     return session.exec(statement).first()
 
 
 @app.post("/notion-config/", response_model=NotionConfig)
 def create_or_update_notion_config(
-    config: NotionConfigCreate, session: SQLSession = Depends(get_session)
+    config: NotionConfigCreate,
+    session: SQLSession = Depends(get_session),  # noqa: B008
 ):
     statement = select(NotionConfig).where(NotionConfig.user_id == config.user_id)
     existing = session.exec(statement).first()
@@ -336,7 +357,7 @@ def create_or_update_notion_config(
 def create_notion_database(
     user_id: int,
     request: CreateDatabaseRequest,
-    session: SQLSession = Depends(get_session),
+    session: SQLSession = Depends(get_session),  # noqa: B008
 ):
     # allow token from config or environment
     statement = select(NotionConfig).where(NotionConfig.user_id == user_id)
