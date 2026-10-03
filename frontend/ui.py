@@ -20,7 +20,7 @@ INPUT_TAG_OPTIONS: dict[str, str] = {
 
 st.set_page_config(
     page_title="Writy",
-    page_icon="\u270d\ufe0f",
+    page_icon=":material/edit_note:",
     layout="wide",
     initial_sidebar_state="expanded",
 )
